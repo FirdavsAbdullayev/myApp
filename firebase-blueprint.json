@@ -1,0 +1,195 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Publicly scoped workspace profile and preferences for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "language": { "type": "string", "enum": ["en", "uz", "ru", "tr"] },
+        "defaultModel": { "type": "string", "maxLength": 120 },
+        "streamResponses": { "type": "boolean" },
+        "saveHistory": { "type": "boolean" },
+        "desktopNotifications": { "type": "boolean" },
+        "favoriteModels": { "type": "array", "description": "Up to 30 starred model identifiers." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "theme", "language", "defaultModel", "streamResponses", "saveHistory", "desktopNotifications", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document containing user email and plan tier.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "plan": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "plan", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "A multi-turn AI chat conversation owned by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "model": { "type": "string", "maxLength": 120 },
+        "provider": { "type": "string", "maxLength": 80 },
+        "lastMessagePreview": { "type": "string", "maxLength": 400 },
+        "messageCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "model", "provider", "lastMessagePreview", "messageCount", "createdAt", "updatedAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Individual message inside a conversation subcollection.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "conversationId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "maxLength": 65000 },
+        "model": { "type": "string", "maxLength": 120 },
+        "provider": { "type": "string", "maxLength": 80 },
+        "attachmentNames": { "type": "array", "description": "Up to 10 attachment names." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "conversationId", "role", "content", "model", "provider", "createdAt", "updatedAt"]
+    },
+    "Creation": {
+      "title": "Creation",
+      "description": "Generated image, video, or audio creation record referencing server-stored media.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["image", "video", "audio"] },
+        "subMode": { "type": "string", "maxLength": 40 },
+        "prompt": { "type": "string", "maxLength": 4000 },
+        "model": { "type": "string", "maxLength": 120 },
+        "provider": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["pending", "processing", "completed", "failed"] },
+        "aspectRatio": { "type": "string", "maxLength": 20 },
+        "style": { "type": "string", "maxLength": 40 },
+        "duration": { "type": "string", "maxLength": 20 },
+        "voice": { "type": "string", "maxLength": 40 },
+        "speed": { "type": "string", "maxLength": 20 },
+        "mediaUrl": { "type": "string", "maxLength": 2000 },
+        "mimeType": { "type": "string", "maxLength": 100 },
+        "transcript": { "type": "string", "maxLength": 32000 },
+        "errorMessage": { "type": "string", "maxLength": 1000 },
+        "jobId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "type", "subMode", "prompt", "model", "provider", "status", "createdAt", "updatedAt"]
+    },
+    "SearchRecord": {
+      "title": "SearchRecord",
+      "description": "Saved web search summary and verified source citations.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "query": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "mode": { "type": "string", "enum": ["quick", "research"] },
+        "provider": { "type": "string", "maxLength": 80 },
+        "summary": { "type": "string", "maxLength": 32000 },
+        "citations": { "type": "array", "description": "Up to 20 source citations." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "query", "mode", "provider", "summary", "citations", "createdAt", "updatedAt"]
+    },
+    "CodingFile": {
+      "title": "CodingFile",
+      "description": "User project source file in the AI Coding workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "path": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "language": { "type": "string", "maxLength": 40 },
+        "content": { "type": "string", "maxLength": 120000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "path", "language", "content", "createdAt", "updatedAt"]
+    },
+    "ProviderSetting": {
+      "title": "ProviderSetting",
+      "description": "User priority and activation config per AI capability (secrets remain server-side).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "capability": { "type": "string", "enum": ["chat", "image", "video", "coding", "search", "audio"] },
+        "items": { "type": "array", "description": "Ordered list of up to 10 providers." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "capability", "items", "updatedAt"]
+    },
+    "UsageEvent": {
+      "title": "UsageEvent",
+      "description": "Telemetry log for AI request usage, latency, and provider routing.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "capability": { "type": "string", "enum": ["chat", "image", "video", "coding", "search", "audio"] },
+        "provider": { "type": "string", "maxLength": 80 },
+        "model": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["success", "error", "fallback"] },
+        "tokensInput": { "type": "number" },
+        "tokensOutput": { "type": "number" },
+        "latencyMs": { "type": "number" },
+        "estimatedCostUsd": { "type": "number" },
+        "errorCode": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "capability", "provider", "model", "status", "tokensInput", "tokensOutput", "latencyMs", "estimatedCostUsd", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile preferences document keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Private PII subcollection storing user email and plan."
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Chat conversations owned by a user."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Messages belonging to a conversation."
+    },
+    "/creations/{creationId}": {
+      "schema": { "$ref": "#/entities/Creation" },
+      "description": "Image, video, and audio creations."
+    },
+    "/searches/{searchId}": {
+      "schema": { "$ref": "#/entities/SearchRecord" },
+      "description": "Search summaries and verified web citations."
+    },
+    "/codingFiles/{fileId}": {
+      "schema": { "$ref": "#/entities/CodingFile" },
+      "description": "Project files in AI Coding workspace."
+    },
+    "/providerSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/ProviderSetting" },
+      "description": "Provider ordering and activation preferences."
+    },
+    "/usageEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/UsageEvent" },
+      "description": "Per-request AI provider usage and latency logs."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Firdavs AI",
+  "description": "A personal all-in-one AI platform combining multi-provider chat, image, video, coding, search, and audio workspaces.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

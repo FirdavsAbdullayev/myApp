@@ -1,0 +1,376 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection test document for startup SDK validation
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Phase 3: Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isVerifiedOwner(uid) {
+      return isVerified() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isBoundedList(val, maxLen) {
+      return val is list && val.size() <= maxLen;
+    }
+
+    // Pillar 2: Validation Blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'theme', 'language', 'defaultModel',
+        'streamResponses', 'saveHistory', 'desktopNotifications', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'displayName', 'photoUrl', 'theme', 'language', 'defaultModel',
+        'streamResponses', 'saveHistory', 'desktopNotifications', 'favoriteModels',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.uid == userId &&
+      data.uid == request.auth.uid &&
+      isValidString(data.displayName, 1, 120) &&
+      (!data.keys().hasAny(['photoUrl']) || isValidString(data.photoUrl, 0, 500)) &&
+      data.theme in ['light', 'dark'] &&
+      data.language in ['en', 'uz', 'ru', 'tr'] &&
+      isValidString(data.defaultModel, 1, 120) &&
+      data.streamResponses is bool &&
+      data.saveHistory is bool &&
+      data.desktopNotifications is bool &&
+      (!data.keys().hasAny(['favoriteModels']) || (
+        isBoundedList(data.favoriteModels, 30) &&
+        (data.favoriteModels.size() == 0 || isValidString(data.favoriteModels[0], 1, 120))
+      )) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'plan', 'updatedAt']) &&
+      data.keys().hasOnly(['uid', 'email', 'plan', 'updatedAt']) &&
+      data.uid == userId &&
+      data.uid == request.auth.uid &&
+      isValidString(data.email, 3, 200) &&
+      data.plan in ['Personal', 'Pro'] &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidConversation(data) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'model', 'provider', 'lastMessagePreview',
+        'messageCount', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'title', 'model', 'provider', 'lastMessagePreview',
+        'messageCount', 'createdAt', 'updatedAt'
+      ]) &&
+      data.ownerId == request.auth.uid &&
+      isValidString(data.title, 1, 180) &&
+      isValidString(data.model, 1, 120) &&
+      isValidString(data.provider, 1, 80) &&
+      isValidString(data.lastMessagePreview, 0, 400) &&
+      data.messageCount is number && data.messageCount >= 0 && data.messageCount <= 50000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data, conversationId) {
+      return data.keys().hasAll([
+        'ownerId', 'conversationId', 'role', 'content', 'model', 'provider', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'conversationId', 'role', 'content', 'model', 'provider', 'attachmentNames', 'createdAt', 'updatedAt'
+      ]) &&
+      data.ownerId == request.auth.uid &&
+      data.conversationId == conversationId &&
+      data.role in ['user', 'assistant'] &&
+      isValidString(data.content, 0, 65000) &&
+      isValidString(data.model, 1, 120) &&
+      isValidString(data.provider, 1, 80) &&
+      (!data.keys().hasAny(['attachmentNames']) || (
+        isBoundedList(data.attachmentNames, 10) &&
+        (data.attachmentNames.size() == 0 || isValidString(data.attachmentNames[0], 1, 160))
+      )) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCreation(data) {
+      return data.keys().hasAll([
+        'ownerId', 'type', 'subMode', 'prompt', 'model', 'provider', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'type', 'subMode', 'prompt', 'model', 'provider', 'status',
+        'aspectRatio', 'style', 'duration', 'voice', 'speed',
+        'mediaUrl', 'mimeType', 'transcript', 'errorMessage', 'jobId',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.ownerId == request.auth.uid &&
+      data.type in ['image', 'video', 'audio'] &&
+      isValidString(data.subMode, 1, 40) &&
+      isValidString(data.prompt, 0, 4000) &&
+      isValidString(data.model, 1, 120) &&
+      isValidString(data.provider, 1, 80) &&
+      data.status in ['pending', 'processing', 'completed', 'failed'] &&
+      (!data.keys().hasAny(['aspectRatio']) || isValidString(data.aspectRatio, 0, 20)) &&
+      (!data.keys().hasAny(['style']) || isValidString(data.style, 0, 40)) &&
+      (!data.keys().hasAny(['duration']) || isValidString(data.duration, 0, 20)) &&
+      (!data.keys().hasAny(['voice']) || isValidString(data.voice, 0, 40)) &&
+      (!data.keys().hasAny(['speed']) || isValidString(data.speed, 0, 20)) &&
+      (!data.keys().hasAny(['mediaUrl']) || isValidString(data.mediaUrl, 0, 2000)) &&
+      (!data.keys().hasAny(['mimeType']) || isValidString(data.mimeType, 0, 100)) &&
+      (!data.keys().hasAny(['transcript']) || isValidString(data.transcript, 0, 32000)) &&
+      (!data.keys().hasAny(['errorMessage']) || isValidString(data.errorMessage, 0, 1000)) &&
+      (!data.keys().hasAny(['jobId']) || isValidString(data.jobId, 0, 128)) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidSearchRecord(data) {
+      return data.keys().hasAll([
+        'ownerId', 'query', 'mode', 'provider', 'summary', 'citations', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'query', 'mode', 'provider', 'summary', 'citations', 'createdAt', 'updatedAt'
+      ]) &&
+      data.ownerId == request.auth.uid &&
+      isValidString(data.query, 1, 1000) &&
+      data.mode in ['quick', 'research'] &&
+      isValidString(data.provider, 1, 80) &&
+      isValidString(data.summary, 0, 32000) &&
+      isBoundedList(data.citations, 20) &&
+      (data.citations.size() == 0 || data.citations[0] is map) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCodingFile(data) {
+      return data.keys().hasAll(['ownerId', 'path', 'language', 'content', 'createdAt', 'updatedAt']) &&
+      data.keys().hasOnly(['ownerId', 'path', 'language', 'content', 'createdAt', 'updatedAt']) &&
+      data.ownerId == request.auth.uid &&
+      isValidString(data.path, 1, 240) &&
+      isValidString(data.language, 1, 40) &&
+      isValidString(data.content, 0, 120000) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidProviderSetting(data) {
+      return data.keys().hasAll(['ownerId', 'capability', 'items', 'updatedAt']) &&
+      data.keys().hasOnly(['ownerId', 'capability', 'items', 'updatedAt']) &&
+      data.ownerId == request.auth.uid &&
+      data.capability in ['chat', 'image', 'video', 'coding', 'search', 'audio'] &&
+      isBoundedList(data.items, 10) &&
+      (data.items.size() == 0 || data.items[0] is map) &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidUsageEvent(data) {
+      return data.keys().hasAll([
+        'ownerId', 'capability', 'provider', 'model', 'status',
+        'tokensInput', 'tokensOutput', 'latencyMs', 'estimatedCostUsd', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'capability', 'provider', 'model', 'status',
+        'tokensInput', 'tokensOutput', 'latencyMs', 'estimatedCostUsd', 'errorCode', 'createdAt'
+      ]) &&
+      data.ownerId == request.auth.uid &&
+      data.capability in ['chat', 'image', 'video', 'coding', 'search', 'audio'] &&
+      isValidString(data.provider, 1, 80) &&
+      isValidString(data.model, 1, 120) &&
+      data.status in ['success', 'error', 'fallback'] &&
+      data.tokensInput is number && data.tokensInput >= 0 &&
+      data.tokensOutput is number && data.tokensOutput >= 0 &&
+      data.latencyMs is number && data.latencyMs >= 0 &&
+      data.estimatedCostUsd is number && data.estimatedCostUsd >= 0 &&
+      (!data.keys().hasAny(['errorCode']) || isValidString(data.errorCode, 0, 80)) &&
+      data.createdAt is timestamp;
+    }
+
+    // Users & Private Subcollection (PII Isolation)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId) && isVerifiedOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isVerifiedOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoUrl', 'theme', 'language', 'defaultModel',
+          'streamResponses', 'saveHistory', 'desktopNotifications', 'favoriteModels', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && docId == 'info' && isOwner(userId);
+        allow create: if isValidId(userId) && docId == 'info' && isVerifiedOwner(userId) &&
+          isValidUserPrivateInfo(incoming(), userId) &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && docId == 'info' && isVerifiedOwner(userId) &&
+          isValidUserPrivateInfo(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'plan', 'updatedAt']);
+        allow delete: if false;
+      }
+    }
+
+    // Conversations & Messages (Master Gate)
+    match /conversations/{conversationId} {
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow get: if isValidId(conversationId) && isOwner(existing().ownerId);
+      allow create: if isValidId(conversationId) && isVerified() &&
+        isValidConversation(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(conversationId) && isVerifiedOwner(existing().ownerId) &&
+        isValidConversation(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['model', 'provider', 'lastMessagePreview', 'messageCount', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'model', 'provider', 'lastMessagePreview', 'messageCount', 'updatedAt'])
+        );
+      allow delete: if isValidId(conversationId) && isVerifiedOwner(existing().ownerId);
+
+      match /messages/{messageId} {
+        allow list: if isSignedIn() && existing().ownerId == request.auth.uid &&
+          get(/databases/$(database)/documents/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+        allow get: if isValidId(conversationId) && isValidId(messageId) &&
+          isOwner(existing().ownerId) &&
+          get(/databases/$(database)/documents/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+        allow create: if isValidId(conversationId) && isValidId(messageId) && isVerified() &&
+          isValidMessage(incoming(), conversationId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/conversations/$(conversationId)) &&
+          get(/databases/$(database)/documents/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+        allow update: if isValidId(conversationId) && isValidId(messageId) &&
+          isVerifiedOwner(existing().ownerId) &&
+          isValidMessage(incoming(), conversationId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().conversationId == existing().conversationId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['content', 'model', 'provider', 'updatedAt']) &&
+          get(/databases/$(database)/documents/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+        allow delete: if isValidId(conversationId) && isValidId(messageId) &&
+          isVerifiedOwner(existing().ownerId) &&
+          get(/databases/$(database)/documents/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+      }
+    }
+
+    // Creations (Image, Video, Audio)
+    match /creations/{creationId} {
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow get: if isValidId(creationId) && isOwner(existing().ownerId);
+      allow create: if isValidId(creationId) && isVerified() &&
+        isValidCreation(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(creationId) && isVerifiedOwner(existing().ownerId) &&
+        existing().status in ['pending', 'processing'] &&
+        isValidCreation(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().type == existing().type &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'provider', 'model', 'mediaUrl', 'mimeType', 'transcript', 'errorMessage', 'updatedAt'
+        ]);
+      allow delete: if isValidId(creationId) && isVerifiedOwner(existing().ownerId);
+    }
+
+    // Searches
+    match /searches/{searchId} {
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow get: if isValidId(searchId) && isOwner(existing().ownerId);
+      allow create: if isValidId(searchId) && isVerified() &&
+        isValidSearchRecord(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(searchId) && isVerifiedOwner(existing().ownerId);
+    }
+
+    // Coding Workspace Files
+    match /codingFiles/{fileId} {
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow get: if isValidId(fileId) && isOwner(existing().ownerId);
+      allow create: if isValidId(fileId) && isVerified() &&
+        isValidCodingFile(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(fileId) && isVerifiedOwner(existing().ownerId) &&
+        isValidCodingFile(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['path', 'language', 'content', 'updatedAt']);
+      allow delete: if isValidId(fileId) && isVerifiedOwner(existing().ownerId);
+    }
+
+    // Provider Settings
+    match /providerSettings/{settingId} {
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow get: if isValidId(settingId) && isOwner(existing().ownerId);
+      allow create: if isValidId(settingId) && isVerified() &&
+        isValidProviderSetting(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId) && isVerifiedOwner(existing().ownerId) &&
+        isValidProviderSetting(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().capability == existing().capability &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['items', 'updatedAt']);
+      allow delete: if isValidId(settingId) && isVerifiedOwner(existing().ownerId);
+    }
+
+    // Usage Events
+    match /usageEvents/{eventId} {
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow get: if isValidId(eventId) && isOwner(existing().ownerId);
+      allow create: if isValidId(eventId) && isVerified() &&
+        isValidUsageEvent(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

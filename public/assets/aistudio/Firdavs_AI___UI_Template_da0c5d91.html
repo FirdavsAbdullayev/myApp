@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Firdavs AI</title>
+<meta name="claude:search" content="Firdavs AI frontend UI template: a bright blue and white all-in-one AI workspace with chat, image, video, coding, search, audio, model, API provider, usage and settings screens.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = { theme: { extend: {
+  colors: { brand: '#4169F5', sky: '#82D5FF', soft: 'var(--soft)', bg: 'var(--bg)', surface: 'var(--surface)', ink: 'var(--ink)', mute: 'var(--mute)', line: 'var(--line)' },
+  boxShadow: { glow: '0 14px 40px -14px rgba(65,105,245,.55)', soft: '0 1px 2px rgba(23,43,77,.04), 0 8px 24px -12px rgba(23,43,77,.12)' }
+} } };
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
+<style>
+:root{--bg:#F5F9FF;--surface:#FFFFFF;--ink:#172B4D;--mute:#71829D;--line:#E4ECF7;--soft:#EAF3FF}
+.dark{--bg:#0B1426;--surface:#111D35;--ink:#E8EFFD;--mute:#8A9BBA;--line:#1E2E4F;--soft:#16264A}
+body{background:var(--bg);color:var(--ink);font-family:'Plus Jakarta Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;transition:background .3s}
+.grad{background:linear-gradient(135deg,#4169F5 0%,#5795FF 50%,#82D5FF 100%)}
+.gtext{background:linear-gradient(120deg,#4169F5,#5795FF 55%,#82D5FF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nav-on{background:var(--soft);color:#4169F5;box-shadow:inset 3px 0 0 #4169F5}
+.iconbtn{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--mute);background:var(--surface);border:1px solid var(--line);transition:all .2s}
+.iconbtn:hover{color:#4169F5;border-color:#B9CCF7;transform:translateY(-1px)}
+.field{background:var(--surface);border:1px solid var(--line);border-radius:14px;outline:none;transition:border-color .2s,box-shadow .2s}
+.field:focus{border-color:#5795FF;box-shadow:0 0 0 4px rgba(65,105,245,.12)}
+.chip{border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--mute);transition:all .2s;background:var(--surface)}
+.chip:hover{color:#4169F5}
+.chip[aria-pressed=true]{background:#4169F5;color:#fff;border-color:#4169F5}
+.sw{width:42px;height:24px;border-radius:99px;background:var(--line);position:relative;transition:background .2s;flex-shrink:0}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sw[aria-checked=true]{background:#4169F5}.sw[aria-checked=true]::after{transform:translateX(18px)}
+.shimmer{background:linear-gradient(110deg,var(--soft) 30%,var(--surface) 50%,var(--soft) 70%);background-size:200% 100%;animation:sh 1.4s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.enter{animation:enter .5s cubic-bezier(.2,.7,.2,1) both}
+@keyframes enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.bar{transition:height .5s cubic-bezier(.2,.7,.2,1)}
+.sel{appearance:none;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 30px 8px 12px;font-size:13px;font-weight:600;color:var(--ink);outline:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const {useState, useEffect} = React;
+
+const ICONS = {
+  chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  image:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+  video:'<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4z"/>',
+  code:'<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  audio:'<path d="M2 10v4M6 7v10M10 4v16M14 8v8M18 6v12M22 10v4"/>',
+  layers:'<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>',
+  plug:'<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/>',
+  chart:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/>',
+  clip:'<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/>',
+  send:'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+  sparkle:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+  home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  up:'<path d="m18 15-6-6-6 6"/>',
+  down:'<path d="m6 9 6 6 6-6"/>'
+};
+const Icon = ({n, s = 18}) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{__html: ICONS[n] || ''}} />;
+
+const GRADS = [
+  'linear-gradient(135deg,#4169F5,#82D5FF)',
+  'linear-gradient(160deg,#172B4D,#5795FF)',
+  'linear-gradient(120deg,#5795FF,#EAF3FF)',
+  'linear-gradient(200deg,#4169F5,#172B4D)',
+  'linear-gradient(135deg,#82D5FF,#4169F5)',
+  'linear-gradient(90deg,#EAF3FF,#5795FF)'
+];
+const MODELS = ['GPT-5 Pro', 'Claude Opus 5.5', 'Gemini 2.5 Pro', 'Llama 4 Maverick'];
+const TOOLS = [
+  {id:'chat', label:'AI Chat', icon:'chat', desc:'Converse with any model, with markdown, code and attachments.'},
+  {id:'image', label:'AI Image', icon:'image', desc:'Turn prompts into studio-quality images.', ph:'Describe the image you want to create…', opts:[['Ratio',['1:1','16:9','9:16','4:3']],['Style',['Photoreal','Cinematic','Illustration','3D']]], seed:['Glass lighthouse at dawn','Minimal tea set, soft light','Neon Tashkent skyline']},
+  {id:'video', label:'AI Video', icon:'video', desc:'Cinematic clips from text or a still image.', ph:'Describe the scene and the camera movement…', tabs:['Text to video','Image to video'], opts:[['Duration',['5s','10s','15s']],['Ratio',['16:9','9:16','1:1']]], seed:['Waves over a white cliff','Drone pass over a blue city']},
+  {id:'coding', label:'AI Coding', icon:'code'},
+  {id:'search', label:'AI Search', icon:'search'},
+  {id:'audio', label:'AI Audio', icon:'audio', desc:'Natural speech synthesis and transcription.', ph:'Type the text to turn into speech…', tabs:['Text to speech','Speech to text'], opts:[['Voice',['Aziza','Daniel','Mia']],['Speed',['0.75×','1×','1.25×']]], seed:['Welcome message, warm tone','Product narration, calm']}
+];
+const RECENT = ['Launch email draft', 'React table refactor', 'Pricing page copy'];
+const PROVIDERS0 = [
+  {n:'OpenAI', st:'Connected', q:72, on:true, key:'sk-••••4f2a'},
+  {n:'Anthropic', st:'Connected', q:41, on:true, key:'sk-ant-••••9c1d'},
+  {n:'Google Gemini', st:'Quota low', q:94, on:true, key:'AIza••••Q8we'},
+  {n:'Replicate', st:'Connected', q:18, on:true, key:'r8_••••7hJk'},
+  {n:'ElevenLabs', st:'Not connected', q:0, on:false, key:''}
+];
+const MODEL_LIST = [
+  {n:'GPT-5 Pro', p:'OpenAI', t:'Chat', ctx:'400K', fast:'Balanced'},
+  {n:'Claude Opus 5.5', p:'Anthropic', t:'Chat', ctx:'500K', fast:'Deep reasoning'},
+  {n:'Gemini 2.5 Pro', p:'Google', t:'Chat', ctx:'1M', fast:'Long documents'},
+  {n:'Flux Pro', p:'Replicate', t:'Image', ctx:'—', fast:'Photoreal'},
+  {n:'Veo 3', p:'Google', t:'Video', ctx:'—', fast:'Cinematic motion'},
+  {n:'ElevenLabs v3', p:'ElevenLabs', t:'Audio', ctx:'—', fast:'Expressive voice'}
+];
+const USAGE = {
+  '7d': [42,58,51,74,66,88,79],
+  '30d': [30,44,38,52,61,49,70,66,58,80,74,69,91,85,77,96,88,72,64,81,93,87,76,99,90,84,71,95,88,79]
+};
+
+function Toggle({on, set, label}) {
+  return <button role="switch" aria-checked={on} aria-label={label} onClick={() => set(!on)} className="sw" />;
+}
+
+function Composer({v, set, onSend, ph, big, model, setModel, tabs, tab, setTab}) {
+  const onKey = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); onSend(); } };
+  return (
+    <div className="bg-surface border border-line rounded-[22px] shadow-soft p-4 transition focus-within:border-[#5795FF] focus-within:shadow-[0_0_0_4px_rgba(65,105,245,.12)]">
+      {tabs && (
+        <div className="flex gap-1 mb-3 p-1 bg-soft rounded-xl w-fit">
+          {tabs.map((t, i) => (
+            <button key={t} onClick={() => setTab(i)} className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold transition ${tab === i ? 'bg-surface text-brand shadow-soft' : 'text-mute'}`}>{t}</button>
+          ))}
+        </div>
+      )}
+      <textarea value={v} onChange={e => set(e.target.value)} onKeyDown={onKey} rows={big ? 3 : 2} placeholder={ph}
+        className="w-full resize-none bg-transparent outline-none text-[15px] leading-relaxed text-ink placeholder:text-mute min-h-[52px]" />
+      <div className="flex items-center gap-2 mt-2">
+        <button className="iconbtn" aria-label="Attach file" title="Attach"><Icon n="clip" s={16} /></button>
+        <button className="iconbtn" aria-label="Voice input" title="Voice input"><Icon n="mic" s={16} /></button>
+        <select className="sel ml-1" value={model} onChange={e => setModel(e.target.value)} aria-label="Model">
+          {MODELS.map(m => <option key={m}>{m}</option>)}
+        </select>
+        <button onClick={onSend} disabled={!v.trim()} aria-label="Send" className="grad glow ml-auto w-10 h-10 rounded-xl grid place-items-center text-white transition enabled:hover:brightness-110 enabled:active:scale-95 disabled:opacity-40 disabled:shadow-none">
+          <Icon n="send" s={17} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Sidebar({route, go, onNew}) {
+  const item = (id, label, icon) => (
+    <button key={id} onClick={() => go(id)} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition hover:bg-soft hover:text-ink ${route === id ? 'nav-on' : 'text-mute'}`}>
+      <Icon n={icon} s={18} />{label}
+    </button>
+  );
+  return (
+    <aside className="hidden md:flex w-64 shrink-0 flex-col gap-5 p-4 bg-surface border-r border-line sticky top-0 h-screen overflow-y-auto">
+      <div className="flex items-center gap-2.5 px-2 pt-1">
+        <div className="grad glow w-9 h-9 rounded-xl grid place-items-center text-white"><Icon n="sparkle" s={18} /></div>
+        <div><div className="font-extrabold text-[15px] leading-tight">Firdavs AI</div><div className="text-[11px] text-mute">Personal workspace</div></div>
+      </div>
+      <button onClick={onNew} className="grad glow text-white rounded-xl py-2.5 font-bold text-sm flex items-center justify-center gap-2 transition hover:brightness-110 active:scale-[.98]">
+        <Icon n="plus" s={16} />New chat
+      </button>
+      <nav className="flex flex-col gap-0.5" aria-label="Modules">
+        {TOOLS.map(t => item(t.id, t.label, t.icon))}
+        {item('models', 'AI Models', 'layers')}
+      </nav>
+      <div className="flex flex-col gap-0.5">
+        <div className="text-[12px] font-semibold text-mute px-3 mb-1">Recent</div>
+        {RECENT.map(r => (
+          <button key={r} onClick={() => go('chat')} className="text-left flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-mute hover:bg-soft hover:text-ink transition">
+            <Icon n="clock" s={14} /><span className="truncate">{r}</span>
+          </button>
+        ))}
+      </div>
+      <div className="mt-auto flex flex-col gap-0.5 pt-4 border-t border-line">
+        {item('api', 'API Providers', 'plug')}
+        {item('usage', 'Usage', 'chart')}
+        {item('settings', 'Settings', 'gear')}
+        <button onClick={() => go('settings')} className="mt-3 flex items-center gap-3 p-2 rounded-xl hover:bg-soft transition text-left">
+          <div className="grad w-9 h-9 rounded-full grid place-items-center text-white text-xs font-bold">FA</div>
+          <div className="min-w-0"><div className="text-sm font-bold">Firdavs</div><div className="text-[12px] text-mute truncate">Pro plan</div></div>
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+function Header({title, dark, setDark, model, setModel}) {
+  return (
+    <header className="sticky top-0 z-20 h-16 px-4 md:px-8 flex items-center gap-3 border-b border-line" style={{background: 'color-mix(in srgb, var(--bg) 88%, transparent)', backdropFilter: 'blur(12px)'}}>
+      <h1 className="font-extrabold text-[17px] truncate">{title}</h1>
+      <label className="hidden lg:flex items-center gap-2 field h-10 w-72 ml-6 px-3 text-mute focus-within:text-ink">
+        <Icon n="search" s={16} /><input placeholder="Search chats and creations" className="bg-transparent outline-none text-sm w-full text-ink placeholder:text-mute" />
+      </label>
+      <div className="ml-auto flex items-center gap-2">
+        <select className="sel hidden sm:block" value={model} onChange={e => setModel(e.target.value)} aria-label="Default model">
+          {MODELS.map(m => <option key={m}>{m}</option>)}
+        </select>
+        <button className="iconbtn" onClick={() => setDark(!dark)} aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}><Icon n={dark ? 'sun' : 'moon'} s={16} /></button>
+        <button className="iconbtn relative" aria-label="Notifications"><Icon n="bell" s={16} /><span className="absolute top-2 right-2.5 w-1.5 h-1.5 rounded-full bg-brand" /></button>
+        <div className="grad w-[38px] h-[38px] rounded-full grid place-items-center text-white text-xs font-bold md:hidden">FA</div>
+      </div>
+    </header>
+  );
+}
+
+function BottomNav({route, go}) {
+  const items = [['home','Home','home'],['chat','Chat','chat'],['image','Image','image'],['search','Search','search'],['settings','Settings','gear']];
+  return (
+    <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-surface border-t border-line grid grid-cols-5 pb-[env(safe-area-inset-bottom,0px)]" aria-label="Primary">
+      {items.map(([id, l, ic]) => (
+        <button key={id} onClick={() => go(id)} className={`py-2.5 flex flex-col items-center gap-1 text-[11px] font-semibold ${route === id ? 'text-brand' : 'text-mute'}`}>
+          <Icon n={ic} s={19} />{l}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+function Home({go, setSeed, model, setModel}) {
+  const [v, setV] = useState('');
+  const h = new Date().getHours();
+  const greet = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  const send = () => { if (!v.trim()) return; setSeed(v); setV(''); go('chat'); };
+  const tasks = ['Draft a launch email for my new app', 'Summarize a 40-page research PDF', 'Debug a React hook that re-renders too often', 'Write a product description in Uzbek'];
+  return (
+    <div className="max-w-3xl mx-auto pt-6 md:pt-14 enter">
+      <p className="text-mute text-[15px] font-semibold">{greet}, Firdavs</p>
+      <h2 className="mt-2 text-[34px] md:text-[44px] leading-[1.1] font-extrabold tracking-tight">What would you like to <span className="gtext">create</span> today?</h2>
+      <div className="mt-8">
+        <Composer v={v} set={setV} onSend={send} big ph="Ask anything, or describe something to build…" model={model} setModel={setModel} />
+      </div>
+      <div className="mt-5 flex flex-wrap gap-2">
+        {tasks.map(t => <button key={t} onClick={() => setV(t)} className="chip">{t}</button>)}
+      </div>
+      <div className="mt-12">
+        <div className="flex items-baseline justify-between mb-4">
+          <h3 className="font-bold text-[15px]">Tools</h3>
+          <button onClick={() => go('models')} className="text-[13px] font-semibold text-brand hover:underline">Browse models</button>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          {TOOLS.filter(t => t.id !== 'chat').map(t => (
+            <button key={t.id} onClick={() => go(t.id)} className="group text-left p-4 rounded-2xl bg-surface border border-line hover:border-[#B9CCF7] hover:shadow-soft transition">
+              <div className="w-10 h-10 rounded-xl grid place-items-center text-white grad mb-3 transition group-hover:scale-105"><Icon n={t.icon} s={18} /></div>
+              <div className="font-bold text-[14px]">{t.label}</div>
+              <div className="text-[12.5px] text-mute mt-0.5 leading-snug">{t.id === 'coding' ? 'Edit projects with an AI pair.' : t.id === 'search' ? 'Research with cited sources.' : t.desc}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Chat({seed, model, setModel}) {
+  const PREVIEW = 'This is a preview response. Connect a provider in API Providers and Firdavs AI will answer with the selected model, with markdown, code blocks and sources.';
+  const [msgs, setMsgs] = useState(() => seed
+    ? [{r:'u', t:seed}, {r:'a', t:PREVIEW}]
+    : [{r:'a', t:'Hi Firdavs. What shall we work on today?'}]);
+  const [v, setV] = useState('');
+  const [busy, setBusy] = useState(false);
+  const send = () => {
+    if (!v.trim() || busy) return;
+    setMsgs(m => [...m, {r:'u', t:v}]);
+    setV(''); setBusy(true);
+    setTimeout(() => { setMsgs(m => [...m, {r:'a', t:PREVIEW}]); setBusy(false); }, 1000);
+  };
+  return (
+    <div className="max-w-3xl mx-auto flex flex-col gap-6 pb-40 md:pb-6 min-h-[calc(100vh-10rem)] justify-end">
+      <div className="flex flex-col gap-5">
+        {msgs.map((m, i) => (
+          <div key={i} className={`flex gap-3 enter ${m.r === 'u' ? 'justify-end' : ''}`}>
+            {m.r === 'a' && <div className="grad w-8 h-8 rounded-lg grid place-items-center text-white shrink-0 mt-0.5"><Icon n="sparkle" s={15} /></div>}
+            <div className={`max-w-[85%] md:max-w-[80%] px-4 py-3 text-[15px] leading-relaxed rounded-2xl ${m.r === 'u' ? 'grad text-white rounded-br-md' : 'bg-surface border border-line rounded-tl-md'}`}>{m.t}</div>
+          </div>
+        ))}
+        {busy && (
+          <div className="flex gap-3 enter">
+            <div className="grad w-8 h-8 rounded-lg grid place-items-center text-white shrink-0"><Icon n="sparkle" s={15} /></div>
+            <div className="shimmer h-10 w-40 rounded-2xl" />
+          </div>
+        )}
+      </div>
+      <div className="fixed md:static bottom-16 md:bottom-auto inset-x-0 px-4 md:px-0 pb-3 md:pb-0 bg-gradient-to-t from-bg via-bg to-transparent md:bg-none">
+        <div className="max-w-3xl mx-auto">
+          <Composer v={v} set={setV} onSend={send} ph="Message Firdavs AI…" model={model} setModel={setModel} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Studio({tool, model, setModel}) {
+  const [tab, setTab] = useState(0);
+  const [sel, setSel] = useState(() => (tool.opts || []).map(o => 0));
+  const [v, setV] = useState('');
+  const [items, setItems] = useState(() => (tool.seed || []).map((t, i) => ({id: i, t, g: GRADS[i % GRADS.length], busy: false})));
+  const [plays, setPlays] = useState(null);
+  const gen = () => {
+    if (!v.trim()) return;
+    const id = Date.now();
+    setItems(xs => [{id, t: v, g: GRADS[xs.length % GRADS.length], busy: true}, ...xs]);
+    setV('');
+    setTimeout(() => setItems(xs => xs.map(x => x.id === id ? {...x, busy: false} : x)), 1800);
+  };
+  const isAudio = tool.id === 'audio';
+  return (
+    <div className="enter grid xl:grid-cols-[280px_1fr] gap-8">
+      <section className="flex flex-col gap-6">
+        <p className="text-[15px] text-mute leading-relaxed">{tool.desc}</p>
+        {(tool.opts || []).map((o, oi) => (
+          <div key={o[0]}>
+            <div className="text-[13px] font-bold mb-2.5">{o[0]}</div>
+            <div className="flex flex-wrap gap-2">
+              {o[1].map((x, xi) => (
+                <button key={x} aria-pressed={sel[oi] === xi} onClick={() => setSel(s => s.map((q, j) => j === oi ? xi : q))} className="chip">{x}</button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </section>
+      <div className="min-w-0 flex flex-col gap-6">
+        <Composer v={v} set={setV} onSend={gen} big ph={tool.ph} model={model} setModel={setModel}
+          tabs={tool.tabs} tab={tab} setTab={setTab} />
+        {items.length === 0 ? (
+          <div className="text-center py-16 border border-dashed border-line rounded-3xl">
+            <div className="mx-auto w-12 h-12 rounded-2xl grid place-items-center grad text-white mb-4"><Icon n={tool.icon} s={20} /></div>
+            <div className="font-bold">Nothing generated yet</div>
+            <div className="text-sm text-mute mt-1">Describe an idea above and your creations will appear here.</div>
+          </div>
+        ) : (
+          <div className={`grid gap-4 ${isAudio ? 'grid-cols-1' : 'grid-cols-2 lg:grid-cols-3'}`}>
+            {items.map(x => isAudio ? (
+              <div key={x.id} className="enter flex items-center gap-4 p-4 rounded-2xl bg-surface border border-line">
+                <button onClick={() => setPlays(plays === x.id ? null : x.id)} aria-label="Play" className="grad w-11 h-11 rounded-full grid place-items-center text-white shrink-0">
+                  <Icon n={plays === x.id ? 'check' : 'audio'} s={16} />
+                </button>
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold text-sm truncate">{x.t}</div>
+                  <div className="flex items-end gap-[3px] h-6 mt-2">
+                    {Array.from({length: 36}).map((_, i) => (
+                      <span key={i} className="w-[3px] rounded-full bg-brand/60" style={{height: `${30 + ((i * 37) % 60)}%`, opacity: plays === x.id ? 1 : 0.45}} />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <figure key={x.id} className="enter group rounded-2xl overflow-hidden bg-surface border border-line">
+                <div className="aspect-[4/3] relative grid place-items-center" style={{background: x.busy ? undefined : x.g}}>
+                  {x.busy && <div className="shimmer absolute inset-0" />}
+                  {!x.busy && <div className="text-white/90 transition group-hover:scale-105"><Icon n={tool.icon} s={28} /></div>}
+                </div>
+                <figcaption className="px-3.5 py-3 text-[13px] font-semibold truncate">{x.busy ? 'Generating…' : x.t}</figcaption>
+              </figure>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Coding() {
+  const files = ['src/App.jsx', 'src/components/Composer.jsx', 'src/lib/models.js', 'tailwind.config.js'];
+  const [f, setF] = useState(0);
+  const [msg, setMsg] = useState('');
+  const lines = [
+    'export default function Composer({ onSend }) {',
+    '  const [value, setValue] = useState("");',
+    '',
+    '  return (',
+    '    <textarea value={value} onChange={e => setValue(e.target.value)} />',
+    '  );',
+    '}'
+  ];
+  return (
+    <div className="enter grid lg:grid-cols-[200px_1fr_300px] gap-4 h-[calc(100vh-8rem)] min-h-[520px]">
+      <aside className="surface-x bg-surface border border-line rounded-2xl p-2 overflow-auto">
+        <div className="text-[12px] font-bold text-mute px-2 py-2">Project · firdavs-ui</div>
+        {files.map((x, i) => (
+          <button key={x} onClick={() => setF(i)} className={`w-full text-left px-2.5 py-2 rounded-lg text-[13px] truncate transition ${f === i ? 'nav-on' : 'text-mute hover:bg-soft'}`}>{x}</button>
+        ))}
+      </aside>
+      <div className="bg-[#0F1A33] rounded-2xl border border-[#1E2E4F] overflow-hidden flex flex-col">
+        <div className="px-4 h-11 flex items-center gap-2 border-b border-[#1E2E4F] text-[13px] text-[#8A9BBA]">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#5795FF]" />{files[f]}
+        </div>
+        <pre className="p-5 text-[13.5px] leading-7 text-[#D6E4FF] font-mono overflow-auto flex-1">
+          {lines.map((l, i) => (
+            <div key={i} className="flex gap-5"><span className="w-4 text-right text-[#4A5D80] select-none">{i + 1}</span><span className="whitespace-pre">{l}</span></div>
+          ))}
+        </pre>
+      </div>
+      <aside className="bg-surface border border-line rounded-2xl flex flex-col overflow-hidden">
+        <div className="px-4 h-11 flex items-center gap-2 border-b border-line font-bold text-[14px]"><Icon n="code" s={16} />Coding assistant</div>
+        <div className="flex-1 p-4 flex flex-col gap-3 overflow-auto text-sm">
+          <div className="bg-soft rounded-2xl rounded-tl-md p-3 leading-relaxed">Add a send handler and disable the button when the field is empty.</div>
+          <div className="self-end grad text-white rounded-2xl rounded-br-md p-3 leading-relaxed max-w-[90%]">Done. The handler lives in Composer.jsx and clears the value after sending.</div>
+        </div>
+        <div className="p-3 border-t border-line">
+          <input value={msg} onChange={e => setMsg(e.target.value)} placeholder="Ask about this file…" className="field w-full h-10 px-3 text-sm text-ink placeholder:text-mute" />
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+function Search() {
+  const [q, setQ] = useState('');
+  const [result, setResult] = useState(false);
+  const run = () => { if (!q.trim()) return; setResult(false); setTimeout(() => setResult(true), 900); };
+  const sources = ['Reuters', 'Nature', 'arXiv', 'Official docs'];
+  return (
+    <div className="enter max-w-3xl mx-auto pt-4 md:pt-10">
+      <h2 className="text-[30px] md:text-[38px] font-extrabold tracking-tight leading-tight">Research with <span className="gtext">sources</span></h2>
+      <form onSubmit={e => { e.preventDefault(); run(); }} className="mt-6 flex gap-2 field p-2 pl-4">
+        <Icon n="search" s={18} />
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Ask a research question…" className="flex-1 bg-transparent outline-none text-[15px] text-ink placeholder:text-mute min-w-0" />
+        <button type="submit" disabled={!q.trim()} className="grad text-white rounded-xl px-5 py-2.5 text-sm font-bold transition enabled:hover:brightness-110 disabled:opacity-40">Search</button>
+      </form>
+      <div className="mt-8">
+        {!result && !q && (
+          <div className="flex flex-wrap gap-2">{['Best practices for PWA install prompts', 'Latest Claude models pricing', 'How solar panels degrade'].map(s => <button key={s} onClick={() => setQ(s)} className="chip">{s}</button>)}</div>
+        )}
+        {q && !result && <div className="shimmer h-40 rounded-2xl" />}
+        {result && (
+          <div className="enter flex flex-col gap-6">
+            <div className="flex flex-wrap gap-2">{sources.map(s => <span key={s} className="text-[12px] font-semibold px-2.5 py-1 rounded-md bg-soft text-brand">{s}</span>)}</div>
+            <p className="text-[15px] leading-relaxed">Preview answer for “{q}”. A connected search provider returns a synthesized summary here, followed by the cited sources listed on the right of each claim.</p>
+            <ol className="flex flex-col divide-y divide-line">
+              {sources.map((s, i) => (
+                <li key={s} className="py-4 flex gap-4">
+                  <span className="text-brand font-bold text-sm w-5">{i + 1}</span>
+                  <div><div className="font-bold text-[15px]">{s}</div><div className="text-[13.5px] text-mute mt-0.5">Source preview. Full article text appears once a search provider is connected.</div></div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Models() {
+  const [t, setT] = useState('All');
+  const [fav, setFav] = useState(['GPT-5 Pro']);
+  const list = MODEL_LIST.filter(m => t === 'All' || m.t === t);
+  const toggle = n => setFav(f => f.includes(n) ? f.filter(x => x !== n) : [...f, n]);
+  return (
+    <div className="enter">
+      <div className="flex flex-wrap gap-2 mb-6">{['All','Chat','Image','Video','Audio'].map(x => <button key={x} aria-pressed={t === x} onClick={() => setT(x)} className="chip">{x}</button>)}</div>
+      <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {list.map(m => (
+          <div key={m.n} className="p-5 rounded-2xl bg-surface border border-line hover:shadow-soft transition">
+            <div className="flex items-start justify-between">
+              <div><div className="text-[12px] font-semibold text-mute">{m.p}</div><div className="font-extrabold text-[17px] mt-0.5">{m.n}</div></div>
+              <button onClick={() => toggle(m.n)} aria-label={fav.includes(m.n) ? 'Remove favorite' : 'Add favorite'} className={`transition ${fav.includes(m.n) ? 'text-brand' : 'text-mute hover:text-brand'}`}><Icon n="star" s={18} /></button>
+            </div>
+            <div className="flex gap-2 mt-4 flex-wrap">
+              <span className="text-[12px] font-semibold px-2.5 py-1 rounded-md bg-soft text-brand">{m.t}</span>
+              <span className="text-[12px] font-semibold px-2.5 py-1 rounded-md border border-line text-mute">{m.ctx === '—' ? 'Media' : m.ctx + ' context'}</span>
+            </div>
+            <div className="text-[13.5px] text-mute mt-3">{m.fast}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ApiProviders() {
+  const [ps, setPs] = useState(PROVIDERS0);
+  const [saved, setSaved] = useState('');
+  const move = (i, d) => setPs(p => { const a = [...p]; const j = i + d; if (j < 0 || j >= a.length) return a; [a[i], a[j]] = [a[j], a[i]]; return a; });
+  const upd = (i, patch) => setPs(p => p.map((x, j) => j === i ? {...x, ...patch} : x));
+  return (
+    <div className="enter max-w-4xl">
+      <p className="text-mute text-[15px] mb-6 leading-relaxed">Providers are tried in priority order. When one reaches its quota, Firdavs AI moves to the next.</p>
+      <div className="flex flex-col divide-y divide-line rounded-2xl bg-surface border border-line overflow-hidden">
+        {ps.map((p, i) => (
+          <div key={p.n} className="p-5 grid md:grid-cols-[1fr_180px_120px] gap-5 items-center">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2.5">
+                <span className={`w-2 h-2 rounded-full ${!p.on ? 'bg-mute' : p.st === 'Quota low' ? 'bg-sky' : 'bg-brand'}`} />
+                <span className="font-bold">{p.n}</span>
+                <span className="text-[12px] text-mute">· {p.st}</span>
+              </div>
+              <div className="text-[13px] text-mute font-mono mt-1.5 truncate">{p.key || 'No key added'}</div>
+            </div>
+            <div>
+              <div className="flex justify-between text-[12px] text-mute mb-1.5"><span>Quota used</span><span>{p.q}%</span></div>
+              <div className="h-1.5 rounded-full bg-soft overflow-hidden"><div className="h-full grad bar" style={{width: `${p.q}%`}} /></div>
+            </div>
+            <div className="flex items-center gap-2 md:justify-end">
+              <button className="iconbtn" aria-label={`Raise ${p.n} priority`} onClick={() => move(i, -1)}><Icon n="up" s={15} /></button>
+              <button className="iconbtn" aria-label={`Lower ${p.n} priority`} onClick={() => move(i, 1)}><Icon n="down" s={15} /></button>
+              <Toggle on={p.on} label={`Enable ${p.n}`} set={val => upd(i, {on: val, st: val ? 'Connected' : 'Not connected'})} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-6 flex items-center gap-3">
+        <button onClick={() => { setSaved('Priority saved'); setTimeout(() => setSaved(''), 1800); }} className="grad glow text-white font-bold text-sm rounded-xl px-5 py-2.5 transition hover:brightness-110">Save priority</button>
+        <button onClick={() => setPs(PROVIDERS0)} className="chip">Reset</button>
+        <span className="text-[13px] text-brand font-semibold">{saved}</span>
+      </div>
+    </div>
+  );
+}
+
+function Usage() {
+  const [range, setRange] = useState('7d');
+  const data = USAGE[range];
+  const max = Math.max(...data);
+  const stats = [['Requests', range === '7d' ? '12,480' : '48,932'], ['Tokens used', range === '7d' ? '4.2M' : '16.8M'], ['Spend', range === '7d' ? '$38.40' : '$142.10'], ['Avg latency', '820 ms']];
+  const perf = [['OpenAI', 92], ['Anthropic', 88], ['Google Gemini', 76], ['Replicate', 64]];
+  return (
+    <div className="enter max-w-4xl flex flex-col gap-8">
+      <div className="flex items-center gap-2">
+        {['7d', '30d'].map(r => <button key={r} aria-pressed={range === r} onClick={() => setRange(r)} className="chip">Last {r === '7d' ? '7 days' : '30 days'}</button>)}
+      </div>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-line rounded-2xl overflow-hidden border border-line">
+        {stats.map(([l, v]) => (
+          <div key={l} className="bg-surface p-5">
+            <div className="text-[13px] text-mute font-semibold">{l}</div>
+            <div className="text-[26px] font-extrabold mt-1 tracking-tight">{v}</div>
+          </div>
+        ))}
+      </div>
+      <div className="bg-surface border border-line rounded-2xl p-6">
+        <div className="font-bold mb-6">Requests per day</div>
+        <div className="flex items-end gap-1.5 h-48">
+          {data.map((d, i) => (
+            <div key={i + range} title={`${d} requests`} className="flex-1 rounded-t-md bar hover:opacity-80" style={{height: `${(d / max) * 100}%`, background: 'linear-gradient(180deg,#5795FF,#4169F5)', opacity: 0.55 + (d / max) * 0.45}} />
+          ))}
+        </div>
+      </div>
+      <div className="bg-surface border border-line rounded-2xl p-6">
+        <div className="font-bold mb-5">Provider success rate</div>
+        <div className="flex flex-col gap-4">
+          {perf.map(([n, s]) => (
+            <div key={n}>
+              <div className="flex justify-between text-sm mb-1.5"><span className="font-semibold">{n}</span><span className="text-mute">{s}%</span></div>
+              <div className="h-2 rounded-full bg-soft overflow-hidden"><div className="h-full grad bar" style={{width: `${s}%`}} /></div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Settings({dark, setDark}) {
+  const [tab, setTab] = useState('Profile');
+  const [name, setName] = useState('Firdavs');
+  const [note, setNote] = useState('');
+  const [prefs, setPrefs] = useState({stream: true, history: true, notify: false});
+  const tabs = ['Profile', 'Appearance', 'Language', 'Preferences'];
+  const save = () => { setNote('Changes saved'); setTimeout(() => setNote(''), 1600); };
+  const row = (k, l, d) => (
+    <div key={k} className="flex items-center justify-between gap-6 py-4 border-b border-line last:border-0">
+      <div><div className="font-semibold text-sm">{l}</div><div className="text-[13px] text-mute mt-0.5">{d}</div></div>
+      <Toggle on={prefs[k]} label={l} set={val => setPrefs(p => ({...p, [k]: val}))} />
+    </div>
+  );
+  return (
+    <div className="enter max-w-3xl">
+      <div className="flex gap-1 border-b border-line mb-8 overflow-x-auto">
+        {tabs.map(t => (
+          <button key={t} onClick={() => setTab(t)} className={`px-4 py-3 text-sm font-semibold -mb-px border-b-2 whitespace-nowrap transition ${tab === t ? 'border-brand text-brand' : 'border-transparent text-mute hover:text-ink'}`}>{t}</button>
+        ))}
+      </div>
+      {tab === 'Profile' && (
+        <div className="flex flex-col gap-5">
+          <label className="flex flex-col gap-2"><span className="text-sm font-semibold">Display name</span><input value={name} onChange={e => setName(e.target.value)} className="field h-11 px-4 text-[15px] text-ink" /></label>
+          <label className="flex flex-col gap-2"><span className="text-sm font-semibold">Email</span><input defaultValue="firdavs@example.com" type="email" className="field h-11 px-4 text-[15px] text-ink" /></label>
+          <div className="flex items-center gap-3 pt-2">
+            <button onClick={save} className="grad glow text-white font-bold text-sm rounded-xl px-5 py-2.5 transition hover:brightness-110">Save changes</button>
+            <span className="text-[13px] text-brand font-semibold">{note}</span>
+          </div>
+        </div>
+      )}
+      {tab === 'Appearance' && (
+        <div>
+          <div className="text-sm font-semibold mb-3">Theme</div>
+          <div className="grid grid-cols-2 gap-3 max-w-md">
+            {[['Light', false, 'sun'], ['Dark', true, 'moon']].map(([l, val, ic]) => (
+              <button key={l} aria-pressed={dark === val} onClick={() => setDark(val)} className={`p-4 rounded-2xl border text-left transition ${dark === val ? 'border-brand bg-soft' : 'border-line bg-surface hover:border-[#B9CCF7]'}`}>
+                <div className="text-brand mb-3"><Icon n={ic} s={20} /></div>
+                <div className="font-bold text-sm">{l}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {tab === 'Language' && (
+        <label className="flex flex-col gap-2 max-w-md"><span className="text-sm font-semibold">Interface language</span>
+          <select className="sel h-11 text-[15px]">{['English', 'O‘zbekcha', 'Русский', 'Türkçe'].map(l => <option key={l}>{l}</option>)}</select>
+        </label>
+      )}
+      {tab === 'Preferences' && (
+        <div>
+          {row('stream', 'Stream responses', 'Show answers as they are written.')}
+          {row('history', 'Save conversation history', 'Keep chats and creations on this device.')}
+          {row('notify', 'Desktop notifications', 'Alert me when a long generation finishes.')}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const LABELS = {home:'Home', chat:'AI Chat', coding:'AI Coding', search:'AI Search', models:'AI Models', api:'API Providers', usage:'Usage', settings:'Settings', image:'AI Image', video:'AI Video', audio:'AI Audio'};
+
+function App() {
+  const read = () => location.hash.slice(1) || 'home';
+  const [route, setRoute] = useState(read);
+  const [dark, setDark] = useState(false);
+  const [model, setModel] = useState(MODELS[0]);
+  const [seed, setSeed] = useState('');
+  const [chatKey, setChatKey] = useState(0);
+  useEffect(() => { const f = () => setRoute(read()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  useEffect(() => { document.documentElement.classList.toggle('dark', dark); }, [dark]);
+  const go = r => { if (r === route) return; location.hash = r; };
+  const newChat = () => { setSeed(''); setChatKey(k => k + 1); go('chat'); };
+
+  let view;
+  if (route === 'chat') view = <Chat key={chatKey} seed={seed} model={model} setModel={setModel} />;
+  else if (route === 'coding') view = <Coding />;
+  else if (route === 'search') view = <Search />;
+  else if (route === 'models') view = <Models />;
+  else if (route === 'api') view = <ApiProviders />;
+  else if (route === 'usage') view = <Usage />;
+  else if (route === 'settings') view = <Settings dark={dark} setDark={setDark} />;
+  else if (TOOLS.some(t => t.id === route)) view = <Studio key={route} tool={TOOLS.find(t => t.id === route)} model={model} setModel={setModel} />;
+  else view = <Home go={go} setSeed={s => { setSeed(s); setChatKey(k => k + 1); }} model={model} setModel={setModel} />;
+
+  return (
+    <div className="min-h-screen flex bg-bg">
+      <Sidebar route={route} go={go} onNew={newChat} />
+      <div className="flex-1 min-w-0 flex flex-col">
+        <Header title={LABELS[route] || 'Home'} dark={dark} setDark={setDark} model={model} setModel={setModel} />
+        <main className="flex-1 p-4 md:p-8 pb-24 md:pb-10">{view}</main>
+      </div>
+      <BottomNav route={route} go={go} />
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
